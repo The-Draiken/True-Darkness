@@ -1,0 +1,11 @@
+new entry "Target_Darkness"
+type "SpellData"
+data "SpellType" "Target"
+using "Target_Darkness"
+data "SpellProperties" "GROUND:Summon(bdddd432-a5fd-4110-bfc2-90d7792631a0, 100,Projectile_AiHelper_Darkness,,Darkness,DARKNESS);GROUND:ApplyStatus(SELF,RAW_CONCENTRATION_HELPER,100,100)"
+
+new entry "Target_Darkness_Object"
+type "SpellData"
+data "SpellType" "Target"
+using "Target_Darkness_Object"
+data "SpellProperties" "IF(Item()):ApplyStatus(DARKNESS_TECHNICAL,100,100);IF(Character()):ApplyEquipmentStatus(MainHand,DARKNESS_TECHNICAL,100,100);GROUND:ApplyStatus(SELF,RAW_CONCENTRATION_HELPER,100,100)"

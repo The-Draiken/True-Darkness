@@ -1,0 +1,53 @@
+function TD_SeeDarkness(entity)
+    entity = entity or context.Source
+    return IsImmuneToStatus('SG_Blinded', entity)
+        | (HasStatus('TRUESIGHT', entity) & ~DistanceToGreaterThan(context.SourcePosition, context.TargetPosition, 36.5))
+        | (HasPassive('EYES_OF_THE_DARK', entity) & ~DistanceToGreaterThan(context.SourcePosition, context.TargetPosition, 36))
+        | (HasStatus('EYESOFTHEDARK_DARKNESS', entity) & ~DistanceToGreaterThan(context.SourcePosition, context.TargetPosition, 25))
+        | ((HasPassive('DevilsSight', entity) | (HasPassive('SlayersEyes', entity))) & ~DistanceToGreaterThan(context.SourcePosition, context.TargetPosition, 24))
+        | ((HasPassive('DARK_ONES_EYE', entity) | (HasStatus('DARK_ONES_EYE_ALLY', entity))) & ~DistanceToGreaterThan(context.SourcePosition, context.TargetPosition, 18))
+        | (HasPassive('FightingStyle_BlindFighting', entity) & ~DistanceToGreaterThan(context.SourcePosition, context.TargetPosition, 3))
+end
+
+function TD_BlindFighting(entity)
+    entity = entity or context.Source
+    return IsImmuneToStatus('SG_Blinded', entity)
+    | (HasPassive('FightingStyle_BlindFighting', entity) & ~DistanceToGreaterThan(context.SourcePosition, context.TargetPosition, 3))
+end
+
+function TD_SpellCastingInDarkness(target, observer)
+    local closeRange = ~DistanceToGreaterThan(context.SourcePosition, context.TargetPosition, 3)
+    local observerInDarkness = HasStatus('DARKNESS_STATUS', observer)
+    local targetInDarkness = HasStatus('DARKNESS_STATUS', target)
+    local observerHeavilyObscured = HasStatus('HEAVILY_OBSCURED_STATUS', observer)
+    local targetHeavilyObscured = HasStatus('HEAVILY_OBSCURED_STATUS', target)
+    local observerBlindedOutsideDarkness = HasStatus('SG_Blinded', observer) & ~observerInDarkness
+    local obscuredSight = TD_BlindFighting(observer)
+        | ((~observerBlindedOutsideDarkness & ~observerHeavilyObscured & ~targetHeavilyObscured)
+            | (closeRange & (observerBlindedOutsideDarkness | observerHeavilyObscured | targetHeavilyObscured)))
+    local darknessSight = TD_SeeDarkness(observer)
+        | (~observerInDarkness & ~targetInDarkness)
+        | (closeRange & (observerInDarkness | targetInDarkness))
+    local result = obscuredSight & darknessSight
+    return ConditionResult(result.Result, {ConditionError("TD_SpellCastingInDarkness_False")})
+end
+
+function TD_CasterNotBlinded(caster)
+    local closeRange = ~DistanceToGreaterThan(context.SourcePosition, context.TargetPosition, 3)
+    local casterInDarkness = HasStatus('DARKNESS_STATUS', caster)
+    local casterHeavilyObscured = HasStatus('HEAVILY_OBSCURED_STATUS', caster)
+    local casterBlindedOutsideDarkness = HasStatus('SG_Blinded', caster) & ~casterInDarkness
+    local obscuredSight = TD_BlindFighting(caster)
+        | ((~casterBlindedOutsideDarkness & ~casterHeavilyObscured)
+            | (closeRange & (casterBlindedOutsideDarkness | casterHeavilyObscured)))
+    local darknessSight = TD_SeeDarkness(caster)
+        | (~casterInDarkness)
+        | (closeRange & casterInDarkness)
+    local result = obscuredSight & darknessSight
+    return ConditionResult(result.Result, {ConditionError("TD_CasterNotBlinded_False")})
+end
+
+function TD_NotInDaylight(target)
+    local result = ~HasStatus('DARKNESS_REMOVE', target)
+    return ConditionResult(result.Result, {ConditionError("TD_NotInDaylight_False")})
+end
